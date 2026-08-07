@@ -35,6 +35,8 @@ For a local production build:
 npm run local
 ```
 
+![alt text](<Screenshot 2026-08-07 at 21.29.12.png>)
+
 The production server binds to `127.0.0.1`, so the dashboard is available only
 on this computer unless you deliberately change the hostname.
 
