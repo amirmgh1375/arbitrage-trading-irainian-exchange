@@ -6,7 +6,7 @@ import {
   type MarketDataResponse,
   type MarketQuote,
   type TrackedSymbol,
-} from "../../lib/market-types";
+} from "../../lib/market-types.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -66,26 +66,51 @@ async function fetchJson<T>(url: string): Promise<T> {
   }
 }
 
-function firstLevel(
-  value: unknown,
-): { price: number; quantity: number | null } | null {
-  if (!Array.isArray(value) || !value.length) return null;
-  const level = value[0];
+type BookSide = "bid" | "ask";
 
+function parseLevel(
+  level: unknown,
+): { price: number; quantity: number } | null {
   if (Array.isArray(level)) {
     const price = numeric(level[0]);
     const quantity = numeric(level[1]);
-    return price ? { price, quantity: quantity || null } : null;
+    return price > 0 && quantity > 0 ? { price, quantity } : null;
   }
 
   if (level && typeof level === "object") {
     const row = level as Record<string, unknown>;
     const price = numeric(row.price);
     const quantity = numeric(row.quantity ?? row.remain ?? row.amount);
-    return price ? { price, quantity: quantity || null } : null;
+    return price > 0 && quantity > 0 ? { price, quantity } : null;
   }
 
   return null;
+}
+
+export function bestLevel(
+  value: unknown,
+  side: BookSide,
+): { price: number; quantity: number } | null {
+  if (!Array.isArray(value) || !value.length) return null;
+
+  let best: { price: number; quantity: number } | null = null;
+
+  for (const rawLevel of value) {
+    const level = parseLevel(rawLevel);
+    if (!level) continue;
+
+    const isBetter =
+      !best ||
+      (side === "bid" ? level.price > best.price : level.price < best.price);
+
+    if (isBetter) {
+      best = level;
+    } else if (best && level.price === best.price) {
+      best = { ...best, quantity: best.quantity + level.quantity };
+    }
+  }
+
+  return best;
 }
 
 async function fetchNobitex(): Promise<AdapterResult> {
@@ -98,8 +123,8 @@ async function fetchNobitex(): Promise<AdapterResult> {
     const book = data[`${symbol}IRT`] as
       | { bids?: unknown; asks?: unknown; lastUpdate?: number }
       | undefined;
-    const bid = firstLevel(book?.bids);
-    const ask = firstLevel(book?.asks);
+    const bid = bestLevel(book?.bids, "bid");
+    const ask = bestLevel(book?.asks, "ask");
     if (!bid || !ask) continue;
 
     quotes.push({
@@ -129,8 +154,8 @@ async function fetchWallex(): Promise<AdapterResult> {
 
   for (const symbol of TRACKED_SYMBOLS) {
     const book = data.result?.[`${symbol}TMN`];
-    const bid = firstLevel(book?.bid);
-    const ask = firstLevel(book?.ask);
+    const bid = bestLevel(book?.bid, "bid");
+    const ask = bestLevel(book?.ask, "ask");
     if (!bid || !ask) continue;
 
     quotes.push({
@@ -192,8 +217,8 @@ async function fetchBitpin(): Promise<AdapterResult> {
     }
 
     const symbol = asSymbol(market.currency1?.code);
-    const bid = firstLevel(buyResult.value.orders);
-    const ask = firstLevel(sellResult.value.orders);
+    const bid = bestLevel(buyResult.value.orders, "bid");
+    const ask = bestLevel(sellResult.value.orders, "ask");
     if (!symbol || !bid || !ask) return;
 
     quotes.push({
@@ -248,8 +273,8 @@ async function fetchRamzinex(): Promise<AdapterResult> {
     const result = results[index];
     if (result.status !== "fulfilled") return;
     const symbol = asSymbol(pair.base_currency?.symbol?.en);
-    const bid = firstLevel(result.value.data?.buys);
-    const ask = firstLevel(result.value.data?.sells);
+    const bid = bestLevel(result.value.data?.buys, "bid");
+    const ask = bestLevel(result.value.data?.sells, "ask");
     if (!symbol || !bid || !ask) return;
 
     quotes.push({

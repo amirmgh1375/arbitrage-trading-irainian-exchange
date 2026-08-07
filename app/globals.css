@@ -149,7 +149,9 @@ tbody tr:hover td { background: rgba(255,255,255,.012); }
 .focus-asset > div { display: flex; flex-direction: column; gap: 2px; }
 .focus-asset > div strong { font-size: 14px; }
 .focus-asset > div span { color: var(--muted); font-size: 9px; }
-.focus-asset > strong { font: 600 13px/1 var(--font-geist-mono), monospace; }
+.focus-return { align-items: flex-end; }
+.focus-return > span { color: #66736f !important; font: 600 8px/1 var(--font-geist-mono), monospace; letter-spacing: .08em; }
+.focus-return > strong { font: 600 13px/1 var(--font-geist-mono), monospace; }
 .trade-route { display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; border: 1px solid var(--line); background: #0f1615; border-radius: 8px; padding: 12px; }
 .trade-route > div { display: flex; flex-direction: column; gap: 4px; }
 .trade-route > div:last-child { text-align: right; }

@@ -137,7 +137,7 @@ function OpportunityRow({ opportunity }: { opportunity: ArbitrageOpportunity }) 
               ? "—"
               : `${positive ? "+" : ""}${toman(opportunity.netProfit)}`}
           </strong>
-          <span>{opportunity.status === "unavailable" ? "" : percent(opportunity.netSpreadPercent)}</span>
+          <span>{opportunity.status === "unavailable" ? "" : `Net ROI ${percent(opportunity.netSpreadPercent)}`}</span>
         </div>
       </td>
       <td>
@@ -305,7 +305,7 @@ export function ArbitrageDashboard() {
 
         <section className="metrics" aria-label="Scanner overview">
           <article className="metric metric--primary">
-            <span className="metric-label">Best net edge</span>
+            <span className="metric-label">Best estimated net ROI</span>
             <strong>{best ? percent(best.netSpreadPercent) : "—"}</strong>
             <p>{best?.buyExchange && best?.sellExchange ? `${best.symbol} · ${best.buyExchange} → ${best.sellExchange}` : "Waiting for two executable venues"}</p>
             <div className="spark-bars" aria-hidden="true">
@@ -340,7 +340,7 @@ export function ArbitrageDashboard() {
               <div>
                 <span className="eyebrow">EXECUTION VIEW</span>
                 <h2>Opportunity board</h2>
-                <p>Best cross-exchange route per asset, ranked after estimated costs.</p>
+                <p>Net result subtracts both taker fees and the transfer reserve. ROI uses total capital committed.</p>
               </div>
               <div className="panel-actions">
                 <select value={refreshSeconds} onChange={(event) => setRefreshSeconds(Number(event.target.value))} aria-label="Refresh interval">
@@ -371,7 +371,7 @@ export function ArbitrageDashboard() {
                     <th aria-label="Route" />
                     <th>Sell bid</th>
                     <th>Gross</th>
-                    <th>Est. net profit</th>
+                    <th title="Sell proceeds minus purchase cost, two taker fees, and transfer reserve">Est. net result</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -389,14 +389,19 @@ export function ArbitrageDashboard() {
             <section className="panel focus-card">
               <div className="focus-topline">
                 <span>TOP ROUTE</span>
-                <span className="signal-pill signal-pill--signal">Signal only</span>
+                <span className={`signal-pill signal-pill--${best?.status ?? "unavailable"}`}>
+                  {best?.status === "signal" ? "Signal" : best?.status === "watch" ? "Watch only" : "No route"}
+                </span>
               </div>
               {best?.buyExchange && best.sellExchange ? (
                 <>
                   <div className="focus-asset">
                     <AssetMark symbol={best.symbol} />
                     <div><strong>{best.symbol}</strong><span>Cross-exchange spot</span></div>
-                    <strong className={best.netProfit > 0 ? "positive" : "negative"}>{percent(best.netSpreadPercent)}</strong>
+                    <div className="focus-return">
+                      <span>NET ROI</span>
+                      <strong className={best.netProfit > 0 ? "positive" : "negative"}>{percent(best.netSpreadPercent)}</strong>
+                    </div>
                   </div>
                   <div className="trade-route">
                     <div><span>BUY ON</span><strong>{best.buyExchange}</strong><small>{toman(best.buyPrice)} T</small></div>
@@ -404,9 +409,9 @@ export function ArbitrageDashboard() {
                     <div><span>SELL ON</span><strong>{best.sellExchange}</strong><small>{toman(best.sellPrice)} T</small></div>
                   </div>
                   <div className="focus-profit">
-                    <span>Estimated net</span>
+                    <span>Estimated net result</span>
                     <strong>{best.netProfit > 0 ? "+" : ""}{toman(best.netProfit)} <small>T</small></strong>
-                    <p>Executable size: {toman(best.executableNotional, true)} toman</p>
+                    <p>Executable purchase: {toman(best.executableNotional, true)} toman · fees and reserve included</p>
                   </div>
                 </>
               ) : (

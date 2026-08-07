@@ -36,7 +36,8 @@ test("server-renders the arbitrage dashboard shell", async () => {
   assert.match(html, /Opportunity board/);
   assert.match(html, /Exchange health/);
   assert.match(html, /Cost model/);
-  assert.match(html, /Signal only/);
+  assert.match(html, /No route/);
+  assert.doesNotMatch(html, /Signal only/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });
 

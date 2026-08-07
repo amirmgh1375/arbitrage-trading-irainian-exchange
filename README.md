@@ -29,6 +29,28 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+For a local production build:
+
+```bash
+npm run local
+```
+
+The production server binds to `127.0.0.1`, so the dashboard is available only
+on this computer unless you deliberately change the hostname.
+
+## Dashboard terms
+
+- **Gross** is the raw percentage difference between the buy ask and sell bid.
+- **Estimated net result** is the projected toman gain or loss for the displayed
+  executable size after both taker fees and the transfer reserve.
+- **Net ROI** is that net result divided by the purchase cost plus the transfer
+  reserve.
+- **Signal** means the gross edge is positive and the estimated net result meets
+  the configured minimum. **Watch** is informational and should not be traded.
+
+Cross-venue price gaps above 20% are treated as bad or mismatched market data
+and cannot generate a signal.
+
 ## Verify
 
 ```bash
